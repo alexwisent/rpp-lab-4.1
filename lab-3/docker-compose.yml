@@ -1,0 +1,15 @@
+# ЛР3: веб-приложение «Выдача книг». Запуск из папки lab-3:  docker compose up --build
+services:
+  library:
+    build: .
+    environment:
+      PORT: 8000          # порт, который слушает gunicorn внутри контейнера
+      LOG_LEVEL: INFO     # уровень логирования: DEBUG, INFO, WARNING
+    ports:
+      - "8000:8000"
+    healthcheck:          # проверка готовности: GET /health должен вернуть 200
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s

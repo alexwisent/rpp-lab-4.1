@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Defs_Process_Booking" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collab_1">
+    <bpmn:participant id="P_Emp" name="Сотрудник" />
+    <bpmn:participant id="P_Office" name="Компания" processRef="Process_Booking" />
+    <bpmn:messageFlow id="Msg_1" name="заявка" sourceRef="P_Emp" targetRef="Start" />
+    <bpmn:messageFlow id="Msg_2" name="отказ: неявки" sourceRef="E_NoShows" targetRef="P_Emp" />
+    <bpmn:messageFlow id="Msg_3" name="отказ: занята" sourceRef="E_Busy" targetRef="P_Emp" />
+    <bpmn:messageFlow id="Msg_4" name="отказ: нет ответа" sourceRef="E_Timeout" targetRef="P_Emp" />
+    <bpmn:messageFlow id="Msg_5" name="отказ руководителя" sourceRef="E_Declined" targetRef="P_Emp" />
+    <bpmn:messageFlow id="Msg_6" name="бронь подтверждена" sourceRef="T_Notify" targetRef="P_Emp" />
+    <bpmn:messageFlow id="Msg_7" name="отмена брони" sourceRef="P_Emp" targetRef="B_Cancel" />
+    <bpmn:messageFlow id="Msg_8" name="отметка о начале" sourceRef="P_Emp" targetRef="T_WaitCheckIn" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Booking" name="Бронирование переговорной комнаты" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Head" name="Руководитель подразделения">
+        <bpmn:flowNodeRef>T_Approve</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_24h</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_Decision</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Declined</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Sys" name="Система бронирования">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Check</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_Check</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Busy</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_NoShows</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_Approval</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Timeout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_Merge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_Split</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Room</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_Join</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Notify</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_WaitStart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_Cancel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Cancel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Cancelled</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_WaitCheckIn</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_15m</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_NoShow</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_NoShow</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>IT_End</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Free</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Done</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Admin" name="Администратор офиса">
+        <bpmn:flowNodeRef>G_Equip</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Order</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_EquipMerge</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Заявка получена"><bpmn:outgoing>Flow_1</bpmn:outgoing><bpmn:messageEventDefinition id="Start_def" /></bpmn:startEvent>
+    <bpmn:serviceTask id="T_Check" name="Проверить занятость комнаты и ограничения"><bpmn:incoming>Flow_1</bpmn:incoming><bpmn:outgoing>Flow_2</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_Check" name="Заявку можно
+принять?" default="Flow_5"><bpmn:incoming>Flow_2</bpmn:incoming><bpmn:outgoing>Flow_3</bpmn:outgoing><bpmn:outgoing>Flow_4</bpmn:outgoing><bpmn:outgoing>Flow_5</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:endEvent id="E_Busy" name="Заявка отклонена: комната занята"><bpmn:incoming>Flow_3</bpmn:incoming><bpmn:messageEventDefinition id="E_Busy_def" /></bpmn:endEvent>
+    <bpmn:endEvent id="E_NoShows" name="Заявка отклонена: ограничение по неявкам"><bpmn:incoming>Flow_4</bpmn:incoming><bpmn:messageEventDefinition id="E_NoShows_def" /></bpmn:endEvent>
+    <bpmn:exclusiveGateway id="G_Approval" name="Нужно согласование?
+(&gt; 10 чел. или &gt; 4 ч)"><bpmn:incoming>Flow_5</bpmn:incoming><bpmn:outgoing>Flow_6</bpmn:outgoing><bpmn:outgoing>Flow_7</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_Approve" name="Согласовать бронь"><bpmn:incoming>Flow_6</bpmn:incoming><bpmn:outgoing>Flow_9</bpmn:outgoing></bpmn:userTask>
+    <bpmn:boundaryEvent id="B_24h" name="24 часа" attachedToRef="T_Approve"><bpmn:outgoing>Flow_8</bpmn:outgoing><bpmn:timerEventDefinition id="B_24h_def"><bpmn:timeDuration>24 часа</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:endEvent id="E_Timeout" name="Заявка отклонена: нет ответа руководителя"><bpmn:incoming>Flow_8</bpmn:incoming><bpmn:messageEventDefinition id="E_Timeout_def" /></bpmn:endEvent>
+    <bpmn:exclusiveGateway id="G_Decision" name="Решение руководителя?"><bpmn:incoming>Flow_9</bpmn:incoming><bpmn:outgoing>Flow_10</bpmn:outgoing><bpmn:outgoing>Flow_11</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:endEvent id="E_Declined" name="Заявка отклонена руководителем"><bpmn:incoming>Flow_10</bpmn:incoming><bpmn:messageEventDefinition id="E_Declined_def" /></bpmn:endEvent>
+    <bpmn:exclusiveGateway id="G_Merge" name=""><bpmn:incoming>Flow_7</bpmn:incoming><bpmn:incoming>Flow_11</bpmn:incoming><bpmn:outgoing>Flow_12</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:parallelGateway id="P_Split" name=""><bpmn:incoming>Flow_12</bpmn:incoming><bpmn:outgoing>Flow_13</bpmn:outgoing><bpmn:outgoing>Flow_14</bpmn:outgoing></bpmn:parallelGateway>
+    <bpmn:serviceTask id="T_Room" name="Подтвердить бронь комнаты"><bpmn:incoming>Flow_13</bpmn:incoming><bpmn:outgoing>Flow_18</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="G_Equip" name="Нужно оборудование
+или кейтеринг?"><bpmn:incoming>Flow_14</bpmn:incoming><bpmn:outgoing>Flow_15</bpmn:outgoing><bpmn:outgoing>Flow_16</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_Order" name="Подтвердить заказ оборудования и кейтеринга"><bpmn:incoming>Flow_15</bpmn:incoming><bpmn:outgoing>Flow_17</bpmn:outgoing></bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_EquipMerge" name=""><bpmn:incoming>Flow_16</bpmn:incoming><bpmn:incoming>Flow_17</bpmn:incoming><bpmn:outgoing>Flow_19</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:parallelGateway id="P_Join" name=""><bpmn:incoming>Flow_18</bpmn:incoming><bpmn:incoming>Flow_19</bpmn:incoming><bpmn:outgoing>Flow_20</bpmn:outgoing></bpmn:parallelGateway>
+    <bpmn:sendTask id="T_Notify" name="Уведомить сотрудника о брони"><bpmn:incoming>Flow_20</bpmn:incoming><bpmn:outgoing>Flow_21</bpmn:outgoing></bpmn:sendTask>
+    <bpmn:task id="T_WaitStart" name="Ожидать начала встречи"><bpmn:incoming>Flow_21</bpmn:incoming><bpmn:outgoing>Flow_24</bpmn:outgoing></bpmn:task>
+    <bpmn:boundaryEvent id="B_Cancel" name="Отмена брони" attachedToRef="T_WaitStart"><bpmn:outgoing>Flow_22</bpmn:outgoing><bpmn:messageEventDefinition id="B_Cancel_def" /></bpmn:boundaryEvent>
+    <bpmn:serviceTask id="T_Cancel" name="Отменить бронь"><bpmn:incoming>Flow_22</bpmn:incoming><bpmn:outgoing>Flow_23</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:endEvent id="E_Cancelled" name="Бронь отменена"><bpmn:incoming>Flow_23</bpmn:incoming></bpmn:endEvent>
+    <bpmn:receiveTask id="T_WaitCheckIn" name="Ожидать отметку сотрудника"><bpmn:incoming>Flow_24</bpmn:incoming><bpmn:outgoing>Flow_27</bpmn:outgoing></bpmn:receiveTask>
+    <bpmn:boundaryEvent id="B_15m" name="15 минут" attachedToRef="T_WaitCheckIn"><bpmn:outgoing>Flow_25</bpmn:outgoing><bpmn:timerEventDefinition id="B_15m_def"><bpmn:timeDuration>15 минут</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:serviceTask id="T_NoShow" name="Снять бронь и учесть неявку"><bpmn:incoming>Flow_25</bpmn:incoming><bpmn:outgoing>Flow_26</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:endEvent id="E_NoShow" name="Бронь снята: неявка"><bpmn:incoming>Flow_26</bpmn:incoming></bpmn:endEvent>
+    <bpmn:intermediateCatchEvent id="IT_End" name="Окончание встречи"><bpmn:incoming>Flow_27</bpmn:incoming><bpmn:outgoing>Flow_28</bpmn:outgoing><bpmn:timerEventDefinition id="IT_End_def"><bpmn:timeDuration>Окончание встречи</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="T_Free" name="Освободить комнату"><bpmn:incoming>Flow_28</bpmn:incoming><bpmn:outgoing>Flow_29</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:endEvent id="E_Done" name="Встреча проведена, комната освобождена"><bpmn:incoming>Flow_29</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" name="" sourceRef="Start" targetRef="T_Check" />
+    <bpmn:sequenceFlow id="Flow_2" name="" sourceRef="T_Check" targetRef="G_Check" />
+    <bpmn:sequenceFlow id="Flow_3" name="комната занята" sourceRef="G_Check" targetRef="E_Busy" />
+    <bpmn:sequenceFlow id="Flow_4" name="3 неявки за месяц и &gt; 10 мест" sourceRef="G_Check" targetRef="E_NoShows" />
+    <bpmn:sequenceFlow id="Flow_5" name="иначе" sourceRef="G_Check" targetRef="G_Approval" />
+    <bpmn:sequenceFlow id="Flow_6" name="да" sourceRef="G_Approval" targetRef="T_Approve" />
+    <bpmn:sequenceFlow id="Flow_7" name="нет" sourceRef="G_Approval" targetRef="G_Merge" />
+    <bpmn:sequenceFlow id="Flow_8" name="24 часа" sourceRef="B_24h" targetRef="E_Timeout" />
+    <bpmn:sequenceFlow id="Flow_9" name="" sourceRef="T_Approve" targetRef="G_Decision" />
+    <bpmn:sequenceFlow id="Flow_10" name="отказ" sourceRef="G_Decision" targetRef="E_Declined" />
+    <bpmn:sequenceFlow id="Flow_11" name="одобрено" sourceRef="G_Decision" targetRef="G_Merge" />
+    <bpmn:sequenceFlow id="Flow_12" name="" sourceRef="G_Merge" targetRef="P_Split" />
+    <bpmn:sequenceFlow id="Flow_13" name="" sourceRef="P_Split" targetRef="T_Room" />
+    <bpmn:sequenceFlow id="Flow_14" name="" sourceRef="P_Split" targetRef="G_Equip" />
+    <bpmn:sequenceFlow id="Flow_15" name="да" sourceRef="G_Equip" targetRef="T_Order" />
+    <bpmn:sequenceFlow id="Flow_16" name="нет" sourceRef="G_Equip" targetRef="G_EquipMerge" />
+    <bpmn:sequenceFlow id="Flow_17" name="" sourceRef="T_Order" targetRef="G_EquipMerge" />
+    <bpmn:sequenceFlow id="Flow_18" name="" sourceRef="T_Room" targetRef="P_Join" />
+    <bpmn:sequenceFlow id="Flow_19" name="" sourceRef="G_EquipMerge" targetRef="P_Join" />
+    <bpmn:sequenceFlow id="Flow_20" name="" sourceRef="P_Join" targetRef="T_Notify" />
+    <bpmn:sequenceFlow id="Flow_21" name="" sourceRef="T_Notify" targetRef="T_WaitStart" />
+    <bpmn:sequenceFlow id="Flow_22" name="" sourceRef="B_Cancel" targetRef="T_Cancel" />
+    <bpmn:sequenceFlow id="Flow_23" name="" sourceRef="T_Cancel" targetRef="E_Cancelled" />
+    <bpmn:sequenceFlow id="Flow_24" name="" sourceRef="T_WaitStart" targetRef="T_WaitCheckIn" />
+    <bpmn:sequenceFlow id="Flow_25" name="15 минут" sourceRef="B_15m" targetRef="T_NoShow" />
+    <bpmn:sequenceFlow id="Flow_26" name="" sourceRef="T_NoShow" targetRef="E_NoShow" />
+    <bpmn:sequenceFlow id="Flow_27" name="" sourceRef="T_WaitCheckIn" targetRef="IT_End" />
+    <bpmn:sequenceFlow id="Flow_28" name="" sourceRef="IT_End" targetRef="T_Free" />
+    <bpmn:sequenceFlow id="Flow_29" name="" sourceRef="T_Free" targetRef="E_Done" />
+    <bpmn:textAnnotation id="Note_1"><bpmn:text>Задача завершается в момент начала встречи</bpmn:text></bpmn:textAnnotation>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Collab_1">
+      <bpmndi:BPMNShape id="P_Emp_di" bpmnElement="P_Emp" isHorizontal="true"><dc:Bounds x="20" y="20" width="2200" height="60" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Office_di" bpmnElement="P_Office" isHorizontal="true"><dc:Bounds x="20" y="140" width="2200" height="740" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Head_di" bpmnElement="Lane_Head" isHorizontal="true"><dc:Bounds x="50" y="140" width="2170" height="170" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Sys_di" bpmnElement="Lane_Sys" isHorizontal="true"><dc:Bounds x="50" y="310" width="2170" height="390" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Admin_di" bpmnElement="Lane_Admin" isHorizontal="true"><dc:Bounds x="50" y="700" width="2170" height="180" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start"><dc:Bounds x="123" y="483" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Check_di" bpmnElement="T_Check"><dc:Bounds x="198" y="469" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_Check_di" bpmnElement="G_Check" isMarkerVisible="true"><dc:Bounds x="367" y="477" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Busy_di" bpmnElement="E_Busy"><dc:Bounds x="373" y="373" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_NoShows_di" bpmnElement="E_NoShows"><dc:Bounds x="373" y="593" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_Approval_di" bpmnElement="G_Approval" isMarkerVisible="true"><dc:Bounds x="517" y="477" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Approve_di" bpmnElement="T_Approve"><dc:Bounds x="478" y="194" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_24h_di" bpmnElement="B_24h"><dc:Bounds x="571" y="239" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Timeout_di" bpmnElement="E_Timeout"><dc:Bounds x="623" y="373" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_Decision_di" bpmnElement="G_Decision" isMarkerVisible="true"><dc:Bounds x="697" y="202" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Declined_di" bpmnElement="E_Declined"><dc:Bounds x="823" y="208" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_Merge_di" bpmnElement="G_Merge" isMarkerVisible="true"><dc:Bounds x="697" y="477" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Split_di" bpmnElement="P_Split"><dc:Bounds x="797" y="477" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Room_di" bpmnElement="T_Room"><dc:Bounds x="898" y="469" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_Equip_di" bpmnElement="G_Equip" isMarkerVisible="true"><dc:Bounds x="877" y="737" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Order_di" bpmnElement="T_Order"><dc:Bounds x="970" y="729" width="140" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_EquipMerge_di" bpmnElement="G_EquipMerge" isMarkerVisible="true"><dc:Bounds x="1147" y="737" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Join_di" bpmnElement="P_Join"><dc:Bounds x="1267" y="477" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Notify_di" bpmnElement="T_Notify"><dc:Bounds x="1348" y="469" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_WaitStart_di" bpmnElement="T_WaitStart"><dc:Bounds x="1498" y="469" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_Cancel_di" bpmnElement="B_Cancel"><dc:Bounds x="1513" y="452" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Cancel_di" bpmnElement="T_Cancel"><dc:Bounds x="1618" y="359" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Cancelled_di" bpmnElement="E_Cancelled"><dc:Bounds x="1783" y="373" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_WaitCheckIn_di" bpmnElement="T_WaitCheckIn"><dc:Bounds x="1660" y="469" width="140" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_15m_di" bpmnElement="B_15m"><dc:Bounds x="1768" y="514" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_NoShow_di" bpmnElement="T_NoShow"><dc:Bounds x="1818" y="579" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_NoShow_di" bpmnElement="E_NoShow"><dc:Bounds x="1993" y="593" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="IT_End_di" bpmnElement="IT_End"><dc:Bounds x="1843" y="483" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Free_di" bpmnElement="T_Free"><dc:Bounds x="1918" y="469" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Done_di" bpmnElement="E_Done"><dc:Bounds x="2093" y="483" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Note_1_di" bpmnElement="Note_1"><dc:Bounds x="1495" y="560" width="150" height="40" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="157" y="500" /><di:waypoint x="198" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="322" y="500" /><di:waypoint x="367" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="390" y="477" /><di:waypoint x="390" y="407" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="390" y="523" /><di:waypoint x="390" y="593" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="413" y="500" /><di:waypoint x="517" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6"><di:waypoint x="540" y="477" /><di:waypoint x="540" y="256" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="563" y="500" /><di:waypoint x="697" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="588" y="273" /><di:waypoint x="588" y="390" /><di:waypoint x="623" y="390" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9"><di:waypoint x="602" y="225" /><di:waypoint x="697" y="225" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10"><di:waypoint x="743" y="225" /><di:waypoint x="823" y="225" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11"><di:waypoint x="720" y="248" /><di:waypoint x="720" y="477" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12"><di:waypoint x="743" y="500" /><di:waypoint x="797" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13_di" bpmnElement="Flow_13"><di:waypoint x="843" y="500" /><di:waypoint x="898" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_14_di" bpmnElement="Flow_14"><di:waypoint x="820" y="523" /><di:waypoint x="820" y="760" /><di:waypoint x="877" y="760" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_15_di" bpmnElement="Flow_15"><di:waypoint x="923" y="760" /><di:waypoint x="970" y="760" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_16_di" bpmnElement="Flow_16"><di:waypoint x="900" y="783" /><di:waypoint x="900" y="840" /><di:waypoint x="1170" y="840" /><di:waypoint x="1170" y="783" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_17_di" bpmnElement="Flow_17"><di:waypoint x="1110" y="760" /><di:waypoint x="1147" y="760" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_18_di" bpmnElement="Flow_18"><di:waypoint x="1022" y="500" /><di:waypoint x="1267" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_19_di" bpmnElement="Flow_19"><di:waypoint x="1193" y="760" /><di:waypoint x="1290" y="760" /><di:waypoint x="1290" y="523" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_20_di" bpmnElement="Flow_20"><di:waypoint x="1313" y="500" /><di:waypoint x="1348" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_21_di" bpmnElement="Flow_21"><di:waypoint x="1472" y="500" /><di:waypoint x="1498" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_22_di" bpmnElement="Flow_22"><di:waypoint x="1530" y="452" /><di:waypoint x="1530" y="390" /><di:waypoint x="1618" y="390" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_23_di" bpmnElement="Flow_23"><di:waypoint x="1742" y="390" /><di:waypoint x="1783" y="390" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_24_di" bpmnElement="Flow_24"><di:waypoint x="1622" y="500" /><di:waypoint x="1660" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_25_di" bpmnElement="Flow_25"><di:waypoint x="1785" y="548" /><di:waypoint x="1785" y="610" /><di:waypoint x="1818" y="610" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_26_di" bpmnElement="Flow_26"><di:waypoint x="1942" y="610" /><di:waypoint x="1993" y="610" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_27_di" bpmnElement="Flow_27"><di:waypoint x="1800" y="500" /><di:waypoint x="1843" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_28_di" bpmnElement="Flow_28"><di:waypoint x="1877" y="500" /><di:waypoint x="1918" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_29_di" bpmnElement="Flow_29"><di:waypoint x="2042" y="500" /><di:waypoint x="2093" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_1_di" bpmnElement="Msg_1"><di:waypoint x="140" y="80" /><di:waypoint x="140" y="483" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_2_di" bpmnElement="Msg_2"><di:waypoint x="373" y="610" /><di:waypoint x="330" y="610" /><di:waypoint x="330" y="80" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_3_di" bpmnElement="Msg_3"><di:waypoint x="390" y="373" /><di:waypoint x="390" y="80" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_4_di" bpmnElement="Msg_4"><di:waypoint x="640" y="373" /><di:waypoint x="640" y="80" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_5_di" bpmnElement="Msg_5"><di:waypoint x="840" y="208" /><di:waypoint x="840" y="80" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_6_di" bpmnElement="Msg_6"><di:waypoint x="1410" y="469" /><di:waypoint x="1410" y="80" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_7_di" bpmnElement="Msg_7"><di:waypoint x="1475" y="80" /><di:waypoint x="1521" y="455" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_8_di" bpmnElement="Msg_8"><di:waypoint x="1770" y="80" /><di:waypoint x="1770" y="469" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
