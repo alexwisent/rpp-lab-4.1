@@ -1,0 +1,26 @@
+stateDiagram-v2
+    direction TB
+    state "Забронирована" as Reserved
+    state "Выдана" as Issued
+    state "Продлена" as Extended
+    state "Просрочена" as Overdue
+    state "Возвращена" as Returned
+    state "Отклонена: задолженность" as Refused
+    state "Бронь снята" as ResExpired
+    state "Передана администрации" as Escalated
+
+    [*] --> Reserved : забронировать
+    Reserved --> Refused : refuse [есть задолженность]
+    Reserved --> ResExpired : expire_reservation (таймер 3 рабочих дня)
+    Reserved --> Issued : issue [долга нет, обе ветви завершены]
+    Issued --> Extended : extend [нет очереди]
+    Issued --> Overdue : mark_overdue (таймер)
+    Extended --> Overdue : mark_overdue (таймер)
+    Issued --> Returned : return_book
+    Extended --> Returned : return_book
+    Overdue --> Returned : return_book
+    Overdue --> Escalated : escalate (таймер +30 дн.)
+    Returned --> [*]
+    Refused --> [*]
+    ResExpired --> [*]
+    Escalated --> [*]

@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Defs_Process_Lending" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collab_1">
+    <bpmn:participant id="P_Reader" name="Читатель" />
+    <bpmn:participant id="P_Library" name="Библиотека" processRef="Process_Lending" />
+    <bpmn:participant id="P_Admin" name="Администрация библиотеки" />
+    <bpmn:messageFlow id="Msg_1" name="запрос на бронь" sourceRef="P_Reader" targetRef="Start" />
+    <bpmn:messageFlow id="Msg_2" name="бронь оформлена" sourceRef="T_Reserve" targetRef="P_Reader" />
+    <bpmn:messageFlow id="Msg_3" name="читатель пришёл" sourceRef="P_Reader" targetRef="T_WaitReader" />
+    <bpmn:messageFlow id="Msg_4" name="отказ в выдаче" sourceRef="T_Refuse" targetRef="P_Reader" />
+    <bpmn:messageFlow id="Msg_5" name="отказ в продлении" sourceRef="T_RefuseExt" targetRef="P_Reader" />
+    <bpmn:messageFlow id="Msg_6" name="запрос на продление" sourceRef="P_Reader" targetRef="B_Ext" />
+    <bpmn:messageFlow id="Msg_7" name="книга" sourceRef="P_Reader" targetRef="T_Wait" />
+    <bpmn:messageFlow id="Msg_8" name="напоминание" sourceRef="T_Remind" targetRef="P_Reader" />
+    <bpmn:messageFlow id="Msg_9" name="дело о невозврате" sourceRef="T_Case" targetRef="P_Admin" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Lending" name="Выдача книги" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Librarian" name="Библиотекарь">
+        <bpmn:flowNodeRef>T_Debt</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_Debt</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Refuse</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Refused</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_Split</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_HandOver</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Inspect</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_Damage</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Act</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_DmgMerge</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_IS" name="Информационная система">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Reserve</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_WaitReader</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_Res</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_Queue</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Next</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Next</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Fund</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Fund</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Register</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_Join</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_Loop</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Wait</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_Ext</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>G_Ext</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Extend</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_RefuseExt</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_Esc</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_Due</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_Rem</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Remind</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Remind</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Overdue</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Overdue</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Block</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Case</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Case</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Close</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Returned</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Запрос на бронирование получен"><bpmn:outgoing>Flow_1</bpmn:outgoing><bpmn:messageEventDefinition id="Start_def" /></bpmn:startEvent>
+    <bpmn:serviceTask id="T_Reserve" name="Забронировать книгу"><bpmn:incoming>Flow_1</bpmn:incoming><bpmn:outgoing>Flow_2</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:receiveTask id="T_WaitReader" name="Ожидать читателя"><bpmn:incoming>Flow_2</bpmn:incoming><bpmn:outgoing>Flow_8</bpmn:outgoing></bpmn:receiveTask>
+    <bpmn:boundaryEvent id="B_Res" name="3 рабочих дня" attachedToRef="T_WaitReader"><bpmn:outgoing>Flow_3</bpmn:outgoing><bpmn:timerEventDefinition id="B_Res_def"><bpmn:timeDuration>3 рабочих дня</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="G_Queue" name="Есть очередь на книгу?"><bpmn:incoming>Flow_3</bpmn:incoming><bpmn:outgoing>Flow_4</bpmn:outgoing><bpmn:outgoing>Flow_6</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="T_Next" name="Передать книгу следующему читателю"><bpmn:incoming>Flow_4</bpmn:incoming><bpmn:outgoing>Flow_5</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:endEvent id="E_Next" name="Бронь снята: книга передана следующему читателю"><bpmn:incoming>Flow_5</bpmn:incoming></bpmn:endEvent>
+    <bpmn:serviceTask id="T_Fund" name="Вернуть книгу в фонд"><bpmn:incoming>Flow_6</bpmn:incoming><bpmn:outgoing>Flow_7</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:endEvent id="E_Fund" name="Бронь снята: книга в фонде"><bpmn:incoming>Flow_7</bpmn:incoming></bpmn:endEvent>
+    <bpmn:userTask id="T_Debt" name="Проверить задолженность читателя"><bpmn:incoming>Flow_8</bpmn:incoming><bpmn:outgoing>Flow_9</bpmn:outgoing></bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_Debt" name="Есть задолженность?"><bpmn:incoming>Flow_9</bpmn:incoming><bpmn:outgoing>Flow_10</bpmn:outgoing><bpmn:outgoing>Flow_12</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:sendTask id="T_Refuse" name="Отказать в выдаче"><bpmn:incoming>Flow_10</bpmn:incoming><bpmn:outgoing>Flow_11</bpmn:outgoing></bpmn:sendTask>
+    <bpmn:endEvent id="E_Refused" name="Выдача отклонена: задолженность"><bpmn:incoming>Flow_11</bpmn:incoming></bpmn:endEvent>
+    <bpmn:parallelGateway id="P_Split" name=""><bpmn:incoming>Flow_12</bpmn:incoming><bpmn:outgoing>Flow_13</bpmn:outgoing><bpmn:outgoing>Flow_14</bpmn:outgoing></bpmn:parallelGateway>
+    <bpmn:userTask id="T_HandOver" name="Выдать книгу читателю"><bpmn:incoming>Flow_13</bpmn:incoming><bpmn:outgoing>Flow_15</bpmn:outgoing></bpmn:userTask>
+    <bpmn:serviceTask id="T_Register" name="Зарегистрировать выдачу на 14 дней"><bpmn:incoming>Flow_14</bpmn:incoming><bpmn:outgoing>Flow_16</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:parallelGateway id="P_Join" name=""><bpmn:incoming>Flow_15</bpmn:incoming><bpmn:incoming>Flow_16</bpmn:incoming><bpmn:outgoing>Flow_17</bpmn:outgoing></bpmn:parallelGateway>
+    <bpmn:exclusiveGateway id="G_Loop" name=""><bpmn:incoming>Flow_17</bpmn:incoming><bpmn:incoming>Flow_22</bpmn:incoming><bpmn:incoming>Flow_23</bpmn:incoming><bpmn:outgoing>Flow_18</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:receiveTask id="T_Wait" name="Ожидать возврат книги"><bpmn:incoming>Flow_18</bpmn:incoming><bpmn:outgoing>Flow_31</bpmn:outgoing></bpmn:receiveTask>
+    <bpmn:boundaryEvent id="B_Ext" name="Запрос на продление" attachedToRef="T_Wait"><bpmn:outgoing>Flow_19</bpmn:outgoing><bpmn:messageEventDefinition id="B_Ext_def" /></bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="G_Ext" name="Продление
+возможно?"><bpmn:incoming>Flow_19</bpmn:incoming><bpmn:outgoing>Flow_20</bpmn:outgoing><bpmn:outgoing>Flow_21</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="T_Extend" name="Продлить срок на 7 дней"><bpmn:incoming>Flow_20</bpmn:incoming><bpmn:outgoing>Flow_22</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:sendTask id="T_RefuseExt" name="Отказать в продлении"><bpmn:incoming>Flow_21</bpmn:incoming><bpmn:outgoing>Flow_23</bpmn:outgoing></bpmn:sendTask>
+    <bpmn:boundaryEvent id="B_Esc" name="срок + 30 дней" attachedToRef="T_Wait"><bpmn:outgoing>Flow_28</bpmn:outgoing><bpmn:timerEventDefinition id="B_Esc_def"><bpmn:timeDuration>срок + 30 дней</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="B_Due" name="срок возврата истёк" attachedToRef="T_Wait" cancelActivity="false"><bpmn:outgoing>Flow_26</bpmn:outgoing><bpmn:timerEventDefinition id="B_Due_def"><bpmn:timeDuration>срок возврата истёк</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="B_Rem" name="за 2 дня до срока" attachedToRef="T_Wait" cancelActivity="false"><bpmn:outgoing>Flow_24</bpmn:outgoing><bpmn:timerEventDefinition id="B_Rem_def"><bpmn:timeDuration>за 2 дня до срока</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:sendTask id="T_Remind" name="Отправить напоминание"><bpmn:incoming>Flow_24</bpmn:incoming><bpmn:outgoing>Flow_25</bpmn:outgoing></bpmn:sendTask>
+    <bpmn:endEvent id="E_Remind" name="Напоминание отправлено"><bpmn:incoming>Flow_25</bpmn:incoming></bpmn:endEvent>
+    <bpmn:serviceTask id="T_Overdue" name="Зафиксировать просрочку"><bpmn:incoming>Flow_26</bpmn:incoming><bpmn:outgoing>Flow_27</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:endEvent id="E_Overdue" name="Просрочка зафиксирована"><bpmn:incoming>Flow_27</bpmn:incoming></bpmn:endEvent>
+    <bpmn:serviceTask id="T_Block" name="Заблокировать читательский билет"><bpmn:incoming>Flow_28</bpmn:incoming><bpmn:outgoing>Flow_29</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:sendTask id="T_Case" name="Передать дело администрации"><bpmn:incoming>Flow_29</bpmn:incoming><bpmn:outgoing>Flow_30</bpmn:outgoing></bpmn:sendTask>
+    <bpmn:endEvent id="E_Case" name="Дело передано администрации"><bpmn:incoming>Flow_30</bpmn:incoming></bpmn:endEvent>
+    <bpmn:userTask id="T_Inspect" name="Осмотреть книгу"><bpmn:incoming>Flow_31</bpmn:incoming><bpmn:outgoing>Flow_32</bpmn:outgoing></bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_Damage" name="Есть повреждения?"><bpmn:incoming>Flow_32</bpmn:incoming><bpmn:outgoing>Flow_33</bpmn:outgoing><bpmn:outgoing>Flow_34</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_Act" name="Составить акт о повреждении"><bpmn:incoming>Flow_33</bpmn:incoming><bpmn:outgoing>Flow_35</bpmn:outgoing></bpmn:userTask>
+    <bpmn:exclusiveGateway id="G_DmgMerge" name=""><bpmn:incoming>Flow_34</bpmn:incoming><bpmn:incoming>Flow_35</bpmn:incoming><bpmn:outgoing>Flow_36</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="T_Close" name="Закрыть выдачу и начислить штраф"><bpmn:incoming>Flow_36</bpmn:incoming><bpmn:outgoing>Flow_37</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:endEvent id="E_Returned" name="Книга возвращена"><bpmn:incoming>Flow_37</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" name="" sourceRef="Start" targetRef="T_Reserve" />
+    <bpmn:sequenceFlow id="Flow_2" name="" sourceRef="T_Reserve" targetRef="T_WaitReader" />
+    <bpmn:sequenceFlow id="Flow_3" name="" sourceRef="B_Res" targetRef="G_Queue" />
+    <bpmn:sequenceFlow id="Flow_4" name="да" sourceRef="G_Queue" targetRef="T_Next" />
+    <bpmn:sequenceFlow id="Flow_5" name="" sourceRef="T_Next" targetRef="E_Next" />
+    <bpmn:sequenceFlow id="Flow_6" name="нет" sourceRef="G_Queue" targetRef="T_Fund" />
+    <bpmn:sequenceFlow id="Flow_7" name="" sourceRef="T_Fund" targetRef="E_Fund" />
+    <bpmn:sequenceFlow id="Flow_8" name="" sourceRef="T_WaitReader" targetRef="T_Debt" />
+    <bpmn:sequenceFlow id="Flow_9" name="" sourceRef="T_Debt" targetRef="G_Debt" />
+    <bpmn:sequenceFlow id="Flow_10" name="да" sourceRef="G_Debt" targetRef="T_Refuse" />
+    <bpmn:sequenceFlow id="Flow_11" name="" sourceRef="T_Refuse" targetRef="E_Refused" />
+    <bpmn:sequenceFlow id="Flow_12" name="нет" sourceRef="G_Debt" targetRef="P_Split" />
+    <bpmn:sequenceFlow id="Flow_13" name="" sourceRef="P_Split" targetRef="T_HandOver" />
+    <bpmn:sequenceFlow id="Flow_14" name="" sourceRef="P_Split" targetRef="T_Register" />
+    <bpmn:sequenceFlow id="Flow_15" name="" sourceRef="T_HandOver" targetRef="P_Join" />
+    <bpmn:sequenceFlow id="Flow_16" name="" sourceRef="T_Register" targetRef="P_Join" />
+    <bpmn:sequenceFlow id="Flow_17" name="" sourceRef="P_Join" targetRef="G_Loop" />
+    <bpmn:sequenceFlow id="Flow_18" name="" sourceRef="G_Loop" targetRef="T_Wait" />
+    <bpmn:sequenceFlow id="Flow_19" name="" sourceRef="B_Ext" targetRef="G_Ext" />
+    <bpmn:sequenceFlow id="Flow_20" name="да" sourceRef="G_Ext" targetRef="T_Extend" />
+    <bpmn:sequenceFlow id="Flow_21" name="нет" sourceRef="G_Ext" targetRef="T_RefuseExt" />
+    <bpmn:sequenceFlow id="Flow_22" name="" sourceRef="T_Extend" targetRef="G_Loop" />
+    <bpmn:sequenceFlow id="Flow_23" name="" sourceRef="T_RefuseExt" targetRef="G_Loop" />
+    <bpmn:sequenceFlow id="Flow_24" name="за 2 дня до срока" sourceRef="B_Rem" targetRef="T_Remind" />
+    <bpmn:sequenceFlow id="Flow_25" name="" sourceRef="T_Remind" targetRef="E_Remind" />
+    <bpmn:sequenceFlow id="Flow_26" name="срок возврата истёк" sourceRef="B_Due" targetRef="T_Overdue" />
+    <bpmn:sequenceFlow id="Flow_27" name="" sourceRef="T_Overdue" targetRef="E_Overdue" />
+    <bpmn:sequenceFlow id="Flow_28" name="срок + 30 дней" sourceRef="B_Esc" targetRef="T_Block" />
+    <bpmn:sequenceFlow id="Flow_29" name="" sourceRef="T_Block" targetRef="T_Case" />
+    <bpmn:sequenceFlow id="Flow_30" name="" sourceRef="T_Case" targetRef="E_Case" />
+    <bpmn:sequenceFlow id="Flow_31" name="" sourceRef="T_Wait" targetRef="T_Inspect" />
+    <bpmn:sequenceFlow id="Flow_32" name="" sourceRef="T_Inspect" targetRef="G_Damage" />
+    <bpmn:sequenceFlow id="Flow_33" name="да" sourceRef="G_Damage" targetRef="T_Act" />
+    <bpmn:sequenceFlow id="Flow_34" name="нет" sourceRef="G_Damage" targetRef="G_DmgMerge" />
+    <bpmn:sequenceFlow id="Flow_35" name="" sourceRef="T_Act" targetRef="G_DmgMerge" />
+    <bpmn:sequenceFlow id="Flow_36" name="" sourceRef="G_DmgMerge" targetRef="T_Close" />
+    <bpmn:sequenceFlow id="Flow_37" name="" sourceRef="T_Close" targetRef="E_Returned" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Collab_1">
+      <bpmndi:BPMNShape id="P_Reader_di" bpmnElement="P_Reader" isHorizontal="true"><dc:Bounds x="20" y="20" width="2210" height="60" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Library_di" bpmnElement="P_Library" isHorizontal="true"><dc:Bounds x="20" y="140" width="2210" height="930" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Admin_di" bpmnElement="P_Admin" isHorizontal="true"><dc:Bounds x="20" y="1110" width="2210" height="60" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Librarian_di" bpmnElement="Lane_Librarian" isHorizontal="true"><dc:Bounds x="50" y="140" width="2180" height="230" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_IS_di" bpmnElement="Lane_IS" isHorizontal="true"><dc:Bounds x="50" y="370" width="2180" height="700" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start"><dc:Bounds x="123" y="623" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Reserve_di" bpmnElement="T_Reserve"><dc:Bounds x="198" y="609" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_WaitReader_di" bpmnElement="T_WaitReader"><dc:Bounds x="358" y="609" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_Res_di" bpmnElement="B_Res"><dc:Bounds x="403" y="654" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_Queue_di" bpmnElement="G_Queue" isMarkerVisible="true"><dc:Bounds x="397" y="737" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Next_di" bpmnElement="T_Next"><dc:Bounds x="508" y="729" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Next_di" bpmnElement="E_Next"><dc:Bounds x="683" y="743" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Fund_di" bpmnElement="T_Fund"><dc:Bounds x="358" y="849" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Fund_di" bpmnElement="E_Fund"><dc:Bounds x="533" y="863" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Debt_di" bpmnElement="T_Debt"><dc:Bounds x="508" y="279" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_Debt_di" bpmnElement="G_Debt" isMarkerVisible="true"><dc:Bounds x="677" y="287" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Refuse_di" bpmnElement="T_Refuse"><dc:Bounds x="638" y="169" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Refused_di" bpmnElement="E_Refused"><dc:Bounds x="813" y="183" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Split_di" bpmnElement="P_Split"><dc:Bounds x="787" y="287" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_HandOver_di" bpmnElement="T_HandOver"><dc:Bounds x="868" y="279" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Register_di" bpmnElement="T_Register"><dc:Bounds x="868" y="609" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Join_di" bpmnElement="P_Join"><dc:Bounds x="1027" y="617" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_Loop_di" bpmnElement="G_Loop" isMarkerVisible="true"><dc:Bounds x="1137" y="617" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Wait_di" bpmnElement="T_Wait"><dc:Bounds x="1310" y="609" width="160" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_Ext_di" bpmnElement="B_Ext"><dc:Bounds x="1335" y="592" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_Ext_di" bpmnElement="G_Ext" isMarkerVisible="true"><dc:Bounds x="1257" y="507" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Extend_di" bpmnElement="T_Extend"><dc:Bounds x="1098" y="499" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_RefuseExt_di" bpmnElement="T_RefuseExt"><dc:Bounds x="1098" y="404" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_Esc_di" bpmnElement="B_Esc"><dc:Bounds x="1323" y="654" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_Due_di" bpmnElement="B_Due"><dc:Bounds x="1373" y="654" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_Rem_di" bpmnElement="B_Rem"><dc:Bounds x="1423" y="654" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Remind_di" bpmnElement="T_Remind"><dc:Bounds x="1568" y="729" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Remind_di" bpmnElement="E_Remind"><dc:Bounds x="1743" y="743" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Overdue_di" bpmnElement="T_Overdue"><dc:Bounds x="1568" y="849" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Overdue_di" bpmnElement="E_Overdue"><dc:Bounds x="1743" y="863" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Block_di" bpmnElement="T_Block"><dc:Bounds x="1568" y="969" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Case_di" bpmnElement="T_Case"><dc:Bounds x="1728" y="969" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Case_di" bpmnElement="E_Case"><dc:Bounds x="1903" y="983" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Inspect_di" bpmnElement="T_Inspect"><dc:Bounds x="1548" y="279" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_Damage_di" bpmnElement="G_Damage" isMarkerVisible="true"><dc:Bounds x="1717" y="287" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Act_di" bpmnElement="T_Act"><dc:Bounds x="1678" y="169" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_DmgMerge_di" bpmnElement="G_DmgMerge" isMarkerVisible="true"><dc:Bounds x="1847" y="287" width="46" height="46" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Close_di" bpmnElement="T_Close"><dc:Bounds x="1938" y="609" width="124" height="62" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Returned_di" bpmnElement="E_Returned"><dc:Bounds x="2113" y="623" width="34" height="34" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="157" y="640" /><di:waypoint x="198" y="640" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="322" y="640" /><di:waypoint x="358" y="640" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="420" y="688" /><di:waypoint x="420" y="737" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="443" y="760" /><di:waypoint x="508" y="760" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="632" y="760" /><di:waypoint x="683" y="760" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6"><di:waypoint x="420" y="783" /><di:waypoint x="420" y="849" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="482" y="880" /><di:waypoint x="533" y="880" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="482" y="640" /><di:waypoint x="570" y="640" /><di:waypoint x="570" y="341" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9"><di:waypoint x="632" y="310" /><di:waypoint x="677" y="310" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10"><di:waypoint x="700" y="287" /><di:waypoint x="700" y="231" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11"><di:waypoint x="762" y="200" /><di:waypoint x="813" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12"><di:waypoint x="723" y="310" /><di:waypoint x="787" y="310" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13_di" bpmnElement="Flow_13"><di:waypoint x="833" y="310" /><di:waypoint x="868" y="310" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_14_di" bpmnElement="Flow_14"><di:waypoint x="810" y="333" /><di:waypoint x="810" y="640" /><di:waypoint x="868" y="640" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_15_di" bpmnElement="Flow_15"><di:waypoint x="992" y="310" /><di:waypoint x="1050" y="310" /><di:waypoint x="1050" y="617" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_16_di" bpmnElement="Flow_16"><di:waypoint x="992" y="640" /><di:waypoint x="1027" y="640" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_17_di" bpmnElement="Flow_17"><di:waypoint x="1073" y="640" /><di:waypoint x="1137" y="640" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_18_di" bpmnElement="Flow_18"><di:waypoint x="1183" y="640" /><di:waypoint x="1310" y="640" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_19_di" bpmnElement="Flow_19"><di:waypoint x="1352" y="592" /><di:waypoint x="1352" y="530" /><di:waypoint x="1303" y="530" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_20_di" bpmnElement="Flow_20"><di:waypoint x="1257" y="530" /><di:waypoint x="1222" y="530" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_21_di" bpmnElement="Flow_21"><di:waypoint x="1280" y="507" /><di:waypoint x="1280" y="435" /><di:waypoint x="1222" y="435" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_22_di" bpmnElement="Flow_22"><di:waypoint x="1160" y="561" /><di:waypoint x="1160" y="617" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_23_di" bpmnElement="Flow_23"><di:waypoint x="1098" y="435" /><di:waypoint x="1085" y="435" /><di:waypoint x="1085" y="690" /><di:waypoint x="1160" y="690" /><di:waypoint x="1160" y="663" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_24_di" bpmnElement="Flow_24"><di:waypoint x="1440" y="688" /><di:waypoint x="1440" y="760" /><di:waypoint x="1568" y="760" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_25_di" bpmnElement="Flow_25"><di:waypoint x="1692" y="760" /><di:waypoint x="1743" y="760" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_26_di" bpmnElement="Flow_26"><di:waypoint x="1390" y="688" /><di:waypoint x="1390" y="880" /><di:waypoint x="1568" y="880" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_27_di" bpmnElement="Flow_27"><di:waypoint x="1692" y="880" /><di:waypoint x="1743" y="880" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_28_di" bpmnElement="Flow_28"><di:waypoint x="1340" y="688" /><di:waypoint x="1340" y="1000" /><di:waypoint x="1568" y="1000" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_29_di" bpmnElement="Flow_29"><di:waypoint x="1692" y="1000" /><di:waypoint x="1728" y="1000" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_30_di" bpmnElement="Flow_30"><di:waypoint x="1852" y="1000" /><di:waypoint x="1903" y="1000" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_31_di" bpmnElement="Flow_31"><di:waypoint x="1470" y="640" /><di:waypoint x="1610" y="640" /><di:waypoint x="1610" y="341" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_32_di" bpmnElement="Flow_32"><di:waypoint x="1672" y="310" /><di:waypoint x="1717" y="310" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_33_di" bpmnElement="Flow_33"><di:waypoint x="1740" y="287" /><di:waypoint x="1740" y="231" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_34_di" bpmnElement="Flow_34"><di:waypoint x="1763" y="310" /><di:waypoint x="1847" y="310" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_35_di" bpmnElement="Flow_35"><di:waypoint x="1802" y="200" /><di:waypoint x="1870" y="200" /><di:waypoint x="1870" y="287" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_36_di" bpmnElement="Flow_36"><di:waypoint x="1893" y="310" /><di:waypoint x="2000" y="310" /><di:waypoint x="2000" y="609" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_37_di" bpmnElement="Flow_37"><di:waypoint x="2062" y="640" /><di:waypoint x="2113" y="640" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_1_di" bpmnElement="Msg_1"><di:waypoint x="140" y="80" /><di:waypoint x="140" y="623" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_2_di" bpmnElement="Msg_2"><di:waypoint x="260" y="609" /><di:waypoint x="260" y="80" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_3_di" bpmnElement="Msg_3"><di:waypoint x="420" y="80" /><di:waypoint x="420" y="609" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_4_di" bpmnElement="Msg_4"><di:waypoint x="700" y="169" /><di:waypoint x="700" y="80" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_5_di" bpmnElement="Msg_5"><di:waypoint x="1160" y="404" /><di:waypoint x="1160" y="80" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_6_di" bpmnElement="Msg_6"><di:waypoint x="1410" y="80" /><di:waypoint x="1363" y="627" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_7_di" bpmnElement="Msg_7"><di:waypoint x="1455" y="80" /><di:waypoint x="1455" y="609" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_8_di" bpmnElement="Msg_8"><di:waypoint x="1650" y="729" /><di:waypoint x="1650" y="710" /><di:waypoint x="2195" y="710" /><di:waypoint x="2195" y="80" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_9_di" bpmnElement="Msg_9"><di:waypoint x="1790" y="1031" /><di:waypoint x="1790" y="1110" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

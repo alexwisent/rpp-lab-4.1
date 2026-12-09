@@ -1,0 +1,28 @@
+stateDiagram-v2
+    direction TB
+    state "Подана" as Submitted
+    state "На согласовании" as Pending
+    state "Согласована" as Approved
+    state "Подтверждена" as Confirmed
+    state "Идёт встреча" as InProgress
+    state "Завершена" as Completed
+    state "Отклонена" as Rejected
+    state "Отменена" as Cancelled
+    state "Снята: неявка" as NoShow
+
+    [*] --> Submitted : подать заявку
+    Submitted --> Rejected : reject [комната занята или 3 неявки]
+    Submitted --> Pending : send_for_approval [> 10 чел. или > 4 ч]
+    Submitted --> Confirmed : confirm [комната и заказ подтверждены]
+    Pending --> Approved : approve
+    Pending --> Rejected : decline
+    Pending --> Rejected : expire_approval (таймер 24 ч)
+    Approved --> Confirmed : confirm [комната и заказ подтверждены]
+    Confirmed --> Cancelled : cancel [до начала встречи]
+    Confirmed --> InProgress : check_in
+    Confirmed --> NoShow : expire_check_in (таймер 15 мин)
+    InProgress --> Completed : finish (таймер: окончание встречи)
+    Completed --> [*]
+    Rejected --> [*]
+    Cancelled --> [*]
+    NoShow --> [*]
