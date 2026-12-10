@@ -7,9 +7,11 @@
 """
 
 import random
+import time
 from datetime import datetime, timedelta
 
-from sqlalchemy import create_engine, func, select
+from sqlalchemy import create_engine, func, select, text
+from sqlalchemy.exc import OperationalError
 
 from .airports import AIRPORTS
 from .config import DATABASE_URL, DAYS, FLIGHTS_PER_DAY, START_DATE
@@ -33,8 +35,23 @@ def generate():
                    departure, arrival, price)
 
 
+def wait_for_db(engine, attempts: int = 30) -> None:
+    """Ждём, пока база начнёт принимать соединения (до 30 попыток раз в 2 с)."""
+    for attempt in range(1, attempts + 1):
+        try:
+            with engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+            return
+        except OperationalError as exc:
+            print(f"База недоступна (попытка {attempt}): {exc.orig}", flush=True)
+            time.sleep(2)
+    raise SystemExit("Не удалось подключиться к базе данных")
+
+
 def main() -> None:
-    engine = create_engine(DATABASE_URL)
+    # connect_timeout — не ждать одно соединение дольше 5 с
+    engine = create_engine(DATABASE_URL, connect_args={"connect_timeout": 5})
+    wait_for_db(engine)
     metadata.create_all(engine)                        # таблица и индекс, если их ещё нет
     expected = DAYS * FLIGHTS_PER_DAY
     with engine.begin() as conn:
