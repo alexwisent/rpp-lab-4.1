@@ -1,0 +1,25 @@
+sequenceDiagram
+    autonumber
+    actor К as Клиент
+    participant С as Сервис поиска
+    participant Б as PostgreSQL
+    participant П1 as Поставщик 1
+    participant П2 as Поставщик 2
+    participant П3 as Поставщик 3
+    К->>С: GET /search?origin&destination&date
+    par asyncio.gather
+        С->>Б: SELECT рейсы за дату
+        Б-->>С: 1500 рейсов (≈ 7 мс)
+    and asyncio.timeout(2 с)
+        С->>П1: GET /flights?date
+        П1-->>С: 500 рейсов (≈ 325 мс)
+    and asyncio.timeout(2 с)
+        С->>П2: GET /flights?date
+        П2-->>С: 500 рейсов (≈ 535 мс)
+    and asyncio.timeout(2 с)
+        С->>П3: GET /flights?date
+        П3-->>С: 500 рейсов или отказ по сроку 2 с (≈ 970 мс)
+    end
+    Note over С,Б: составление маршрутов, 20 дешёвых (≈ 3 мс)
+    С-->>К: 200: маршруты, failed_suppliers, processing_ms
+    Note over К,П3: Итого ≈ max(7, 325, 535, 970) + 3 ≈ 1000 мс (берётся самое долгое)
