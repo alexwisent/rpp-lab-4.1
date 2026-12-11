@@ -1,0 +1,31 @@
+sequenceDiagram
+    autonumber
+    participant К as Касса
+    participant A as api
+    participant R as RabbitMQ
+    participant W as worker
+    participant D as PostgreSQL
+    participant N as notifier
+    participant S as analytics
+    К->>A: POST /operations
+    A->>A: проверка формата (иначе 422)
+    A->>R: publish в loyalty, ключ operation
+    R-->>A: подтверждение публикации (иначе 503)
+    A-->>К: 202 {"operation_id"}
+    R->>W: доставка из operations
+    W->>D: BEGIN … расчёт баллов, INSERT операции, UPDATE баланса … COMMIT
+    W->>R: publish события в loyalty.events
+    R-->>W: подтверждение публикации
+    W->>R: ack сообщения операции
+    par копия в каждую очередь
+        R->>N: событие из notifier.events
+        N->>N: текст, задержка, журнал
+        N->>R: ack
+    and
+        R->>S: событие из analytics.events
+        S->>S: статистика магазина
+        S->>R: ack
+    end
+    К->>A: GET /operations/{id}
+    A->>D: SELECT
+    A-->>К: 200: status, points_delta, balance_after

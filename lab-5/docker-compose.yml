@@ -1,0 +1,88 @@
+# ЛР5: бонусная программа сети магазинов — микросервисы и брокер RabbitMQ.
+# Запуск:  docker compose up -d --build
+# Логины и пароли можно переопределить в файле .env (образец — .env.example).
+
+x-micro: &micro
+  restart: unless-stopped
+  environment: &common_env
+    RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-loyalty}:${RABBITMQ_DEFAULT_PASS:-loyalty}@rabbitmq:5672/
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-loyalty}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-loyalty}
+      POSTGRES_DB: ${POSTGRES_DB:-loyalty}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: rabbitmq            # каталог данных зависит от имени узла
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-loyalty}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-loyalty}
+    ports:
+      - "15672:15672"             # панель управления RabbitMQ
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_port_listener 5672"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+
+  worker:
+    <<: *micro
+    build: ./worker
+    environment:
+      <<: *common_env
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-loyalty}:${POSTGRES_PASSWORD:-loyalty}@postgres:5432/${POSTGRES_DB:-loyalty}
+    depends_on:
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+
+  api:
+    <<: *micro
+    build: ./api
+    environment:
+      <<: *common_env
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-loyalty}:${POSTGRES_PASSWORD:-loyalty}@postgres:5432/${POSTGRES_DB:-loyalty}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      worker: {condition: service_started}    # worker создаёт таблицы
+
+  notifier:
+    <<: *micro
+    build: ./notifier
+    environment:
+      <<: *common_env
+      MIN_DELAY_MS: "200"
+      MAX_DELAY_MS: "1500"
+      UNSUBSCRIBED: "C2001"       # отписавшиеся покупатели через запятую
+    ports:
+      - "8001:8001"
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+
+  analytics:
+    <<: *micro
+    build: ./analytics
+    ports:
+      - "8002:8002"
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+
+volumes:
+  pgdata:
+  rabbitmq-data:
