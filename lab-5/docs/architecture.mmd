@@ -1,0 +1,14 @@
+flowchart TB
+    K([Кассы магазинов]) -- "POST /operations" --> API["api<br/>FastAPI :8000"]
+    API -- "publish, ключ operation<br/>persistent, confirms" --> EX1{{"loyalty<br/>direct"}}
+    EX1 -- "operation" --> Q1[("operations<br/>quorum")]
+    Q1 -- "prefetch=1" --> W["worker<br/>aio-pika"]
+    W -- "транзакция" --> DB[("PostgreSQL<br/>accounts, operations")]
+    API -- "GET /operations, /accounts" --> DB
+    W -- "событие «операция обработана»" --> EX2{{"loyalty.events<br/>fanout"}}
+    EX2 --> Q2[("notifier.events<br/>quorum")]
+    EX2 --> Q3[("analytics.events<br/>quorum")]
+    Q2 --> N["notifier<br/>FastAPI :8001"]
+    Q3 --> A["analytics<br/>FastAPI :8002"]
+    N -. "уведомления" .-> P([Покупатель])
+    A -. "статистика" .-> M([Отдел маркетинга])
