@@ -1,0 +1,35 @@
+# ЛР6: доставка еды из ресторанов — GraphQL на FastAPI + strawberry.
+# Запуск:            docker compose up -d --build
+# Заполнение базы:   docker compose run --rm api python -m app.seed
+# GraphiQL:          http://localhost:8000/graphql
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-food}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-food}
+      POSTGRES_DB: ${POSTGRES_DB:-food}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-food}:${POSTGRES_PASSWORD:-food}@postgres:5432/${POSTGRES_DB:-food}
+      SQL_ECHO: "1"        # вывод SQL-запросов в журнал (задача 4.1)
+      DATALOADERS: "1"     # 0 — связанные поля без загрузчиков (вариант задачи 4.1)
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
