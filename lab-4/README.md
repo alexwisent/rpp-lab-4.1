@@ -8,6 +8,7 @@
 | `app.main_sync` | 3.3 | обработчики `def`, requests по очереди, `time.sleep`, SQLAlchemy + psycopg |
 | `app.main_async_naive` | 4.1 | те же функции, но обработчики `async def` (блокируют цикл событий) |
 | `app.main_async` | 4.2 | httpx.AsyncClient + asyncpg, `asyncio.gather`, `asyncio.timeout`, `asyncio.sleep` |
+| `app.main_async_proc` | 4.3 | как 4.2, но вычисления (разбор JSON, маршруты, сериализация) — в `ProcessPoolExecutor` |
 
 ## Запуск в Docker
 
@@ -19,6 +20,7 @@ curl "localhost:8000/search?origin=SVO&destination=VVO&date=2027-01-10"
 
 APP_MODULE=app.main_async_naive docker compose up -d      # версия 4.1
 APP_MODULE=app.main_async docker compose up -d            # версия 4.2
+APP_MODULE=app.main_async_proc docker compose up -d       # версия 4.3 (CPU_WORKERS — число процессов, по умолчанию 2)
 ```
 
 База заполняется при запуске сервиса поиска (`python -m app.seed`): 1500 рейсов
