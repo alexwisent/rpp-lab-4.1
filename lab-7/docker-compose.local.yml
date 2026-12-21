@@ -1,0 +1,21 @@
+# Для разделов I–V без Docker-образов сервиса: PostgreSQL с портом 5432 на хосте.
+# Запуск:  docker compose -f docker-compose.local.yml up -d
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: lab7
+      POSTGRES_PASSWORD: lab7
+      POSTGRES_DB: lab7
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata-local:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U lab7 -d lab7"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata-local:
