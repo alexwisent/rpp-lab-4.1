@@ -1,0 +1,11 @@
+groups:
+  - name: coffee_alerts
+    rules:
+      - alert: ServiceDown
+        expr: up{job="app"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Сервис кофейни недоступен"
+          description: "Prometheus не может опросить {{ $labels.instance }} дольше 30 секунд."
