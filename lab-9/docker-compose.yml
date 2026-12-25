@@ -1,0 +1,44 @@
+# ЛР9: сервис заказов кофейни, Prometheus и Grafana.
+# Запуск:      docker compose up --build
+# Сервис:      http://localhost:8000      (метрики — /metrics)
+# Prometheus:  http://localhost:9090      (Status → Targets, Alerts)
+# Grafana:     http://localhost:3000      (admin / admin, панель «Кофейня»)
+
+services:
+  app:
+    build: ./app
+    ports:
+      - "8000:8000"
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PAYMENT_DELAY: "0.2"
+      PAYMENT_FAIL_RATE: ${PAYMENT_FAIL_RATE:-0}   # >0 — отказы оплаты (ответ 502) для графика ошибок
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - app
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboard.json:/var/lib/grafana/dashboards/dashboard.json:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus_data:
+  grafana_data:
